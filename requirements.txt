@@ -1,0 +1,14 @@
+# Intelligent Document Question Answering System using RAG and Large Language Models - Python dependencies
+# Install with:  pip install -r requirements.txt
+#
+# You also need Ollama (https://ollama.com) with the Llama 3 model:
+#   ollama pull llama3
+#
+# The minimum versions below are lower bounds and were not each tested.
+
+streamlit>=1.30
+pypdf>=4.0
+sentence-transformers>=2.7
+faiss-cpu>=1.7.4
+numpy>=1.24
+requests>=2.31
