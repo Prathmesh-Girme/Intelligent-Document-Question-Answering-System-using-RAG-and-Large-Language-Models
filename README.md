@@ -2,7 +2,7 @@
 
 This project demonstrates an **end-to-end Retrieval Augmented Generation (RAG) workflow** that lets you upload a **PDF** and ask questions about it. It finds the most relevant passages with **semantic search**, then asks a **local Llama 3 model** to answer **only from those passages**, so private documents never leave your computer.
 
-![App screenshot](docs/screenshots/01-app-overview.png)
+![Answer with sources](docs/screenshots/02-answer-with-sources.png)
 
 It follows **industrial best practices** by:
 
@@ -26,17 +26,30 @@ Run on the included sample file `sample_data/machine_learning_notes.pdf`, with t
 | Text extracted from the PDF | 1,505 characters |
 | Chunks created (500 characters, 100 overlap) | 4 |
 | Question asked | "what is machine learning" |
-| Top retrieved chunk | "Introduction to Machine Learning" section, **similarity 0.73** |
+| Retrieved chunks and similarity | Chunk 1: **0.73**, Chunk 2: 0.44, Chunk 3: 0.38 |
+| Answer | "Machine learning is a branch of artificial intelligence in which a program learns patterns from data instead of following hand-written rules." |
 
-![Retrieved context with similarity score](docs/screenshots/02-retrieved-context.png)
+The answer matches the opening sentence of the best chunk ("Introduction to Machine Learning"), which is what a grounded answer should look like.
 
-<!-- TODO after a successful run: add a screenshot of the final answer as docs/screenshots/03-answer.png and uncomment the next line
-![Answer from Llama 3](docs/screenshots/03-answer.png)
--->
+**Upload and document stats**
 
-**What this shows:** the search step found the passage that defines machine learning, and the app displays it with its similarity score, so a reader can check where an answer came from.
+![Upload and stats](docs/screenshots/01-upload-and-stats.png)
 
-**First-request timeout (observed):** on a laptop without a GPU, the very first question can exceed the 120-second limit while Llama 3 is loaded into memory. The app shows "The model did not answer within 120 seconds." instead of crashing. See [Troubleshooting](#troubleshooting-windows).
+**Retrieved chunks, best match first**
+
+![Retrieved chunks](docs/screenshots/03-retrieved-chunks.png)
+
+**How it works tab**
+
+![How it works](docs/screenshots/04-how-it-works.png)
+
+**What this run shows**
+
+- The search step ranks the right passage first (0.73, well above 0.44 and 0.38), and the app shows every chunk with its score so an answer can be checked against its source.
+- **Chunks are cut by character count.** Chunk 2 starts in the middle of a word ("cation predicts...") and Chunk 1 ends on "Common algorithms are". This is the chunking limit described under Limits, and the overlap is what keeps the missing text in the next chunk.
+- This is **one example question**, not a benchmark. It does not measure answer quality across many questions.
+
+**First-request timeout (observed):** on a laptop without a GPU, the very first question can exceed the 120-second limit while Llama 3 is loaded into memory. The app shows "The model did not answer within 120 seconds." instead of crashing. Ask again once the model is loaded. See [Troubleshooting](#troubleshooting-windows).
 
 ---
 
