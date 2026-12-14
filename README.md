@@ -2,6 +2,8 @@
 
 This project demonstrates an **end-to-end Retrieval Augmented Generation (RAG) workflow** that lets you upload a **PDF** and ask questions about it. It finds the most relevant passages with **semantic search**, then asks a **local Llama 3 model** to answer **only from those passages**, so private documents never leave your computer.
 
+![App screenshot](docs/screenshots/01-app-overview.png)
+
 It follows **industrial best practices** by:
 
 - Keeping the **core pipeline separate from the web app** (`rag_pipeline.py` has no Streamlit code), so every step can be tested and reused
@@ -12,6 +14,29 @@ It follows **industrial best practices** by:
 - **Validating settings** (chunk size, overlap) and turning PDF, Ollama and timeout failures into **clear messages** instead of crashes
 - Running the model **locally through Ollama**: no API key, no cost, no data sent to a cloud service
 - Covering the pipeline with **automated tests** that need no model download and no running Ollama
+
+---
+
+## Example run
+
+Run on the included sample file `sample_data/machine_learning_notes.pdf`, with the default settings.
+
+| Step | Result |
+|------|--------|
+| Text extracted from the PDF | 1,505 characters |
+| Chunks created (500 characters, 100 overlap) | 4 |
+| Question asked | "what is machine learning" |
+| Top retrieved chunk | "Introduction to Machine Learning" section, **similarity 0.73** |
+
+![Retrieved context with similarity score](docs/screenshots/02-retrieved-context.png)
+
+<!-- TODO after a successful run: add a screenshot of the final answer as docs/screenshots/03-answer.png and uncomment the next line
+![Answer from Llama 3](docs/screenshots/03-answer.png)
+-->
+
+**What this shows:** the search step found the passage that defines machine learning, and the app displays it with its similarity score, so a reader can check where an answer came from.
+
+**First-request timeout (observed):** on a laptop without a GPU, the very first question can exceed the 120-second limit while Llama 3 is loaded into memory. The app shows "The model did not answer within 120 seconds." instead of crashing. See [Troubleshooting](#troubleshooting-windows).
 
 ---
 
@@ -34,6 +59,8 @@ Install **[Ollama](https://ollama.com)**, then download the model once:
 ```bash
 ollama pull llama3
 ```
+
+On **Windows**, also install the [Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe) (needed by PyTorch).
 
 ---
 
@@ -118,6 +145,8 @@ intelligent-document-question-answering-rag/
 ├── requirements.txt
 ├── sample_data/
 │   └── machine_learning_notes.pdf
+├── docs/
+│   └── screenshots/        Images used in this README
 └── tests/
     └── test_pipeline.py    Automated tests
 ```
@@ -145,6 +174,18 @@ The tests need **no model download, no FAISS and no Ollama**: the embedding mode
 
 ---
 
+## Troubleshooting (Windows)
+
+| Problem | Cause | Fix |
+|---------|-------|-----|
+| `OSError: [WinError 126] ... torch\lib\c10.dll` when the embedding model loads | Microsoft Visual C++ Redistributable is missing, so PyTorch cannot load | Install the [VC++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe), restart the computer, run the app again |
+| `'ollama' is not recognized` | Ollama is not installed, or the terminal was opened before installing | Install Ollama from [ollama.com](https://ollama.com), then open a **new** terminal and run `ollama --version` |
+| "The model did not answer within 120 seconds." | The first request loads Llama 3 into memory; on a CPU-only PC this can be slow | Ask again, warm up with `ollama run llama3`, check `ollama ps`, or raise `REQUEST_TIMEOUT` in `rag_pipeline.py` |
+| App cannot reach Ollama | Ollama is not running | Open Ollama from the Start menu and check `ollama list` shows `llama3` |
+| "No text found" for a PDF | The PDF is scanned (images only) | Use a text-based PDF; OCR is not included |
+
+---
+
 ## Limits
 
 - **Answer quality has not been benchmarked.** There is no accuracy number in this README on purpose: it would need a set of questions with known answers, which this project does not include.
@@ -153,6 +194,16 @@ The tests need **no model download, no FAISS and no Ollama**: the embedding mode
 - **No memory between questions.** Each question is answered on its own, with no chat history.
 - **One PDF at a time**, held in memory. FAISS `IndexFlatIP` does exact search, which is fine for hundreds of pages but not for millions of chunks.
 - **Speed depends on your computer.** Llama 3 runs on your own CPU or GPU, so a slow PC means slow answers.
+
+---
+
+## Possible improvements
+
+- Sentence-aware chunking
+- A small set of test questions with known answers, to measure retrieval and answer quality
+- OCR for scanned PDFs
+- Chat history across questions
+- A switchable backend (local Ollama or a hosted API) for deployment
 
 ---
 
